@@ -201,11 +201,10 @@ end
 
 ---@ffi
 --- Check GitHub for the latest release tag (CSP blocks webkit fetches).
---- Uses the releases page (HTML) instead of the REST API to avoid anonymous rate limits (60/h per IP).
 ---@return string latest version tag, empty string on failure
 function check_updates()
-	local res, err = http.get("https://github.com/ILASKERI/steam-currency-converter/releases/latest", {
-		headers = { ["Accept"] = "text/html", ["User-Agent"] = "Mozilla/5.0 (Millennium steam-currency-converter)" },
+	local res, err = http.get("https://api.github.com/repos/kiber-io/steam-currency-converter/releases/latest", {
+		headers = { ["Accept"] = "application/vnd.github+json", ["User-Agent"] = "Mozilla/5.0 (Millennium steam-currency-converter)" },
 		timeout = 10,
 	})
 	if not res then
@@ -216,11 +215,10 @@ function check_updates()
 		logger:error("check_updates: status " .. tostring(res.status))
 		return ""
 	end
-	local body = type(res.body) == "string" and res.body or ""
-	-- the page title is "<tag> · <repo>"; also /releases/tag/<tag> links appear in markup
-	local tag = body:match("<title>([%w%.%-]+)%s+·") or body:match("/releases/tag/(v[%w%.%-]+)")
-	if not tag or not tag:match("^v?%d+%.%d+%.%d+$") then
-		logger:error("check_updates: could not parse tag from page (" .. #body .. " bytes)")
+	local ok, release = pcall(json.decode, res.body)
+	local tag = ok and type(release) == "table" and release.tag_name
+	if type(tag) ~= "string" or not tag:match("^v?%d+%.%d+%.%d+$") then
+		logger:error("check_updates: invalid release tag")
 		return ""
 	end
 	tag = tag:gsub("^v", "")
