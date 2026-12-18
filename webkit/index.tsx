@@ -893,8 +893,7 @@ async function buildHistorySummary(): Promise<void> {
 
 function injectStyle(): void {
 	const style = document.createElement('style');
-	style.textContent = `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-.${CONVERTED_CLASS}{opacity:.65;font-size:.85em;margin-left:2px;white-space:nowrap;}
+	style.textContent = `.${CONVERTED_CLASS}{opacity:.65;font-size:.85em;margin-left:2px;white-space:nowrap;}
 .mcc-loading-dots{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle;line-height:1;}
 .mcc-loading-dot{width:4px;height:4px;border-radius:50%;background:#66c0f4;display:inline-block;animation:mcc-dot-bounce 1s ease-in-out infinite;}
 .mcc-loading-dot:nth-child(2){animation-delay:.15s;}
@@ -1299,10 +1298,11 @@ function hookQuickSwitch(): void {
 }
 
 export default async function main(): Promise<void> {
-	console.log('[mcc] attached to', window.location.href);
+	if (!['https://store.steampowered.com', 'https://checkout.steampowered.com', 'https://steamcommunity.com'].includes(location.origin)) {
+		return;
+	}
 
 	await loadSettings();
-	console.log('[mcc] settings:', JSON.stringify(cachedSettings));
 
 	// poll settings periodically; compare signature captured BEFORE the load,
 	// otherwise the change check compares the object against itself and never fires
