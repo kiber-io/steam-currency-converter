@@ -44,6 +44,10 @@ jobs:
           cd ..
           sha256sum "steam-currency-converter-${GITHUB_REF_NAME}.zip" | awk '{print toupper($1)}' > "steam-currency-converter-${GITHUB_REF_NAME}.zip.sha256"
 
+          if [[ "$GITHUB_REF_TYPE" == tag && -f "release-notes/$GITHUB_REF_NAME.md" ]]; then
+            cp "release-notes/$GITHUB_REF_NAME.md" release-notes.md
+          fi
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -51,6 +55,7 @@ jobs:
           path: |
             steam-currency-converter-*.zip
             steam-currency-converter-*.zip.sha256
+            release-notes.md
 
   release:
     needs: build
@@ -65,7 +70,7 @@ jobs:
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          # Keep beta tags out of the stable version check.
+          body_path: ${{ hashFiles('release-notes.md') && 'release-notes.md' || '' }}
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             steam-currency-converter-*.zip
