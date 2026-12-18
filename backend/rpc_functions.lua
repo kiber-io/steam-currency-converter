@@ -42,10 +42,20 @@ local fetched_at = 0
 local last_attempt = 0
 local FETCH_COOLDOWN = 60
 
+local function valid_currency(code)
+	return type(code) == "string" and code:match("^[A-Za-z][A-Za-z][A-Za-z]$") ~= nil
+end
+
+local function valid_rate(rate)
+	return type(rate) == "number" and rate > 0 and rate < math.huge
+end
+
 local function count_rates(tbl)
 	local n = 0
-	for _ in pairs(tbl) do
-		n = n + 1
+	for code, rate in pairs(tbl) do
+		if valid_currency(code) and valid_rate(rate) then
+			n = n + 1
+		end
 	end
 	return n
 end
@@ -75,11 +85,12 @@ local function fetch_rates(force)
 				logger:error("failed to parse rates JSON from " .. source.name)
 			else
 				local parsed = source.get_rates(data)
-				if type(parsed) == "table" and count_rates(parsed) > 0 then
+				local count = type(parsed) == "table" and count_rates(parsed) or 0
+				if count > 1 and parsed.USD == 1 then
 					rates = parsed
 					rates_source = source.name
 					fetched_at = os.time()
-					logger:info("rates updated from " .. source.name .. ", " .. count_rates(parsed) .. " currencies")
+					logger:info("rates updated from " .. source.name .. ", " .. count .. " currencies")
 					return true
 				end
 				logger:error("no rates in the answer of " .. source.name)
@@ -104,7 +115,7 @@ end
 ---@param to_currency string ISO 4217 code
 ---@return number rate (0 = error)
 function get_rate(from_currency, to_currency)
-	if type(from_currency) ~= "string" or type(to_currency) ~= "string" then
+	if not valid_currency(from_currency) or not valid_currency(to_currency) then
 		return 0
 	end
 
@@ -122,12 +133,13 @@ function get_rate(from_currency, to_currency)
 	local from = rates[from_currency]
 	local to = rates[to_currency]
 
-	if type(from) ~= "number" or type(to) ~= "number" or from == 0 then
+	if not valid_rate(from) or not valid_rate(to) then
 		logger:error("missing rate for " .. from_currency .. " or " .. to_currency)
 		return 0
 	end
 
-	return to / from
+	local rate = to / from
+	return valid_rate(rate) and rate or 0
 end
 
 ---@ffi
@@ -159,7 +171,7 @@ end
 ---@param target_currency string ISO 4217 code
 ---@return boolean success
 function set_currency(target_currency)
-	if type(target_currency) ~= "string" or #target_currency ~= 3 then
+	if not valid_currency(target_currency) then
 		return false
 	end
 	millennium.config.set("targetCurrency", target_currency:upper())
@@ -180,8 +192,8 @@ function set_setting(key, value)
 	if key == "displayMode" and value ~= "next" and value ~= "replace" then
 		return false
 	end
-	if key == "targetCurrency" and (#value ~= 3) then
-		return false
+	if key == "targetCurrency" then
+		return set_currency(value)
 	end
 	millennium.config.set(key, value)
 	return true
