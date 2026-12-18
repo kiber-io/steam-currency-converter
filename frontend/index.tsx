@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
 	definePlugin,
 	Field,
@@ -265,10 +266,6 @@ const SettingsContent = ({ russian }: { russian: boolean }) => {
 		data: c.code,
 		label: `${c.code} (${c.symbol}) — ${t(c.name, c.nameEn)}`,
 	}));
-	const displayModeOptions = [
-		{ data: 'next', label: t('Рядом с ценой', 'Next to original') + ' (1 499 ₸ ≈ 275 ₽)' },
-		{ data: 'replace', label: t('Вместо цены', 'Replace price') + ' (275 ₽)' },
-	];
 
 	const [enabled, setEnabled] = usePluginConfig<boolean>('enabled');
 	const [targetCurrency, setTargetCurrency] = usePluginConfig<string>('targetCurrency');
@@ -276,6 +273,25 @@ const SettingsContent = ({ russian }: { russian: boolean }) => {
 
 	const currentCurrency = targetCurrency ?? 'RUB';
 	const currentMode = displayMode ?? 'next';
+	const source = currentCurrency === 'KZT' ? 'USD' : 'KZT';
+	const amount = source === 'USD' ? 3 : 1499;
+	const [preview, setPreview] = useState<{ currency: string; price: string }>();
+	useEffect(() => {
+		let active = true;
+		void getRate(source, currentCurrency).then((rate) => {
+			if (active && rate > 0) {
+				setPreview({ currency: currentCurrency, price: formatConverted(amount * rate, currentCurrency) });
+			}
+		});
+		return () => { active = false; };
+	}, [source, amount, currentCurrency]);
+
+	const price = preview?.currency === currentCurrency ? preview.price : currentCurrency;
+	const displayModeOptions = [
+		{ data: 'next', label: `${t('Рядом с ценой', 'Next to original')} (${formatConverted(amount, source)} ≈ ${price})` },
+		{ data: 'replace', label: `${t('Вместо цены', 'Replace price')} (${price})` },
+	];
+
 
 	return (
 		<div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '4px 0' }}>
