@@ -259,17 +259,17 @@ function startBalanceScanner(): void {
 	setTimeout(tick, 1500);
 }
 
-const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({
-	data: c.code,
-	label: `${c.code} (${c.symbol}) — ${c.nameEn} / ${c.name}`,
-}));
+const SettingsContent = ({ russian }: { russian: boolean }) => {
+	const t = (ru: string, en: string) => russian ? ru : en;
+	const currencyOptions = CURRENCIES.map((c) => ({
+		data: c.code,
+		label: `${c.code} (${c.symbol}) — ${t(c.name, c.nameEn)}`,
+	}));
+	const displayModeOptions = [
+		{ data: 'next', label: t('Рядом с ценой', 'Next to original') + ' (1 499 ₸ ≈ 275 ₽)' },
+		{ data: 'replace', label: t('Вместо цены', 'Replace price') + ' (275 ₽)' },
+	];
 
-const DISPLAY_MODE_OPTIONS = [
-	{ data: 'next', label: 'Рядом с оригиналом / Next to original (1 499 ₸ ≈ 275 ₽)' },
-	{ data: 'replace', label: 'Заменить цену / Replace price (275 ₽)' },
-];
-
-const SettingsContent = () => {
 	const [enabled, setEnabled] = usePluginConfig<boolean>('enabled');
 	const [targetCurrency, setTargetCurrency] = usePluginConfig<string>('targetCurrency');
 	const [displayMode, setDisplayMode] = usePluginConfig<string>('displayMode');
@@ -280,33 +280,37 @@ const SettingsContent = () => {
 	return (
 		<div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '4px 0' }}>
 			<ToggleField
-				label="Конвертировать цены / Convert prices"
-				description="Показывать цены магазина Steam в выбранной валюте — Show Steam store prices in the selected currency"
+				label={t('Конвертировать цены', 'Convert prices')}
+				description={t('Показывать цены Steam в выбранной валюте', 'Show Steam prices in the selected currency')}
 				checked={enabled ?? true}
 				onChange={(value: boolean) => setEnabled(value)}
 			/>
 			<Field
-				label="Целевая валюта / Target currency"
-				description="Валюта, в которую конвертируются цены — The currency prices are converted into"
+				label={t('Целевая валюта', 'Target currency')}
+				childrenLayout="below"
+				childrenContainerWidth="max"
 				bottomSeparator="standard"
 			>
 				<Dropdown
-					rgOptions={CURRENCY_OPTIONS}
-					selectedOption={CURRENCY_OPTIONS.findIndex((opt) => opt.data === currentCurrency)}
+					contextMenuPositionOptions={{ bMatchWidth: true }}
+					rgOptions={currencyOptions}
+					selectedOption={currencyOptions.findIndex((opt) => opt.data === currentCurrency)}
 					onChange={(e: { data: string }) => setTargetCurrency(e.data)}
-					strDefaultLabel={CURRENCY_OPTIONS.find((opt) => opt.data === currentCurrency)?.label}
+					strDefaultLabel={currencyOptions.find((opt) => opt.data === currentCurrency)?.label}
 				/>
 			</Field>
 			<Field
-				label="Режим отображения / Display mode"
-				description="Как показывать конвертированную цену — How the converted price is shown"
+				label={t('Режим отображения', 'Display mode')}
+				childrenLayout="below"
+				childrenContainerWidth="max"
 				bottomSeparator="standard"
 			>
 				<Dropdown
-					rgOptions={DISPLAY_MODE_OPTIONS}
-					selectedOption={DISPLAY_MODE_OPTIONS.findIndex((opt) => opt.data === currentMode)}
+					contextMenuPositionOptions={{ bMatchWidth: true }}
+					rgOptions={displayModeOptions}
+					selectedOption={displayModeOptions.findIndex((opt) => opt.data === currentMode)}
 					onChange={(e: { data: string }) => setDisplayMode(e.data)}
-					strDefaultLabel={DISPLAY_MODE_OPTIONS.find((opt) => opt.data === currentMode)?.label}
+					strDefaultLabel={displayModeOptions.find((opt) => opt.data === currentMode)?.label}
 				/>
 			</Field>
 		</div>
@@ -330,11 +334,18 @@ const Icon = () => (
 	</div>
 );
 
-export default definePlugin(() => {
+export default definePlugin(async () => {
 	startBalanceScanner();
+	let language = document.documentElement.lang;
+	try {
+		language = (await SteamClient.Settings.GetCurrentLanguage()) || language;
+	} catch {
+		// Older clients may only expose the UI language on the document.
+	}
+	const russian = /^(russian|ru(?:[-_].*)?)$/i.test(language);
 	return {
-		title: 'Currency Converter',
+		title: russian ? 'Конвертер валют' : 'Currency Converter',
 		icon: <Icon />,
-		content: <SettingsContent />,
+		content: <SettingsContent russian={russian} />,
 	};
 });
