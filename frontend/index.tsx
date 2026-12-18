@@ -1,3 +1,4 @@
+import { translations } from '../shared/i18n';
 import { useEffect, useState } from 'react';
 import {
 	definePlugin,
@@ -260,11 +261,10 @@ function startBalanceScanner(): void {
 	setTimeout(tick, 1500);
 }
 
-const SettingsContent = ({ russian }: { russian: boolean }) => {
-	const t = (ru: string, en: string) => russian ? ru : en;
+const SettingsContent = ({ t }: { t: ReturnType<typeof translations> }) => {
 	const currencyOptions = CURRENCIES.map((c) => ({
 		data: c.code,
-		label: `${c.code} (${c.symbol}) — ${t(c.name, c.nameEn)}`,
+		label: `${c.code} (${c.symbol}) — ${t.currencyName(c.code)}`,
 	}));
 
 	const [enabled, setEnabled] = usePluginConfig<boolean>('enabled');
@@ -288,21 +288,20 @@ const SettingsContent = ({ russian }: { russian: boolean }) => {
 
 	const price = preview?.currency === currentCurrency ? preview.price : currentCurrency;
 	const displayModeOptions = [
-		{ data: 'next', label: `${t('Рядом с ценой', 'Next to original')} (${formatConverted(amount, source)} ≈ ${price})` },
-		{ data: 'replace', label: `${t('Вместо цены', 'Replace price')} (${price})` },
+		{ data: 'next', label: `${t.next} (${formatConverted(amount, source)} ≈ ${price})` },
+		{ data: 'replace', label: `${t.replace} (${price})` },
 	];
-
 
 	return (
 		<div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '4px 0' }}>
 			<ToggleField
-				label={t('Конвертировать цены', 'Convert prices')}
-				description={t('Показывать цены Steam в выбранной валюте', 'Show Steam prices in the selected currency')}
+				label={t.convertPrices}
+				description={t.convertDescription}
 				checked={enabled ?? true}
 				onChange={(value: boolean) => setEnabled(value)}
 			/>
 			<Field
-				label={t('Целевая валюта', 'Target currency')}
+				label={t.targetCurrency}
 				childrenLayout="below"
 				childrenContainerWidth="max"
 				bottomSeparator="standard"
@@ -316,7 +315,7 @@ const SettingsContent = ({ russian }: { russian: boolean }) => {
 				/>
 			</Field>
 			<Field
-				label={t('Режим отображения', 'Display mode')}
+				label={t.displayMode}
 				childrenLayout="below"
 				childrenContainerWidth="max"
 				bottomSeparator="standard"
@@ -352,16 +351,16 @@ const Icon = () => (
 
 export default definePlugin(async () => {
 	startBalanceScanner();
-	let language = document.documentElement.lang;
+	let language = document.documentElement?.lang || 'en';
 	try {
 		language = (await SteamClient.Settings.GetCurrentLanguage()) || language;
 	} catch {
 		// Older clients may only expose the UI language on the document.
 	}
-	const russian = /^(russian|ru(?:[-_].*)?)$/i.test(language);
+	const t = translations(language);
 	return {
-		title: russian ? 'Конвертер валют' : 'Currency Converter',
+		title: t.title,
 		icon: <Icon />,
-		content: <SettingsContent russian={russian} />,
+		content: <SettingsContent t={t} />,
 	};
 });

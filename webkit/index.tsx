@@ -1,3 +1,4 @@
+import { matchesCurrency, translations } from '../shared/i18n';
 import { callable } from '@steambrew/webkit';
 import { SYMBOL_KEYS, SYMBOL_TO_CODE, CURRENCY_BY_CODE, ZERO_DECIMAL, CURRENCIES } from '../shared/currencies';
 
@@ -28,6 +29,7 @@ const MAX_TEXT_LENGTH = 80;
 const RATE_FAIL_TTL = 60_000;
 const MCC_VERSION = '1.3.1';
 
+let t = translations('en');
 let cachedSettings: Settings = { ...DEFAULT_SETTINGS };
 const rateCache = new Map<string, number>();
 const rateFailAt = new Map<string, number>();
@@ -322,7 +324,7 @@ async function processTextNode(node: Text): Promise<void> {
 	}
 
 	const converted = formatConverted(parsed.amount * rate, fresh.targetCurrency, fresh.steamPricing ?? false);
-	const rateTitle = `1 ${parsed.currency} = ${rate.toFixed(4)} ${fresh.targetCurrency} · Steam Currency Converter`;
+	const rateTitle = `1 ${parsed.currency} = ${rate.toFixed(4)} ${fresh.targetCurrency} · ${t.pluginName}`;
 
 	if (fresh.displayMode === 'replace') {
 		const parent = node.parentElement;
@@ -475,22 +477,6 @@ const FREE_TIP_CLASS = 'mcc-freetip';
 const freeHoverSet = new WeakSet<Element>();
 let freeTipEl: HTMLElement | null = null;
 
-function detectSteamLanguage(): string {
-	const m = document.cookie.match(/(?:^|;\s*)Steam_Language=([^;]+)/);
-	return m ? decodeURIComponent(m[1]).toLowerCase() : 'en';
-}
-
-/** Pick a string by Steam client language */
-function t(ru: string, en: string): string {
-	return detectSteamLanguage() === 'russian' ? ru : en;
-}
-
-function freeTooltipText(): string {
-	return detectSteamLanguage() === 'russian'
-		? 'Бесплатно — это платно, но со скидкой 100%'
-		: 'Free is just paid with a 100% discount';
-}
-
 function isFreeLabel(text: string): boolean {
 	return /^(free|free to play|бесплатно|бесплатный|тегiн|тегін)/i.test(text);
 }
@@ -524,7 +510,7 @@ function ensureFreeTip(): HTMLElement {
 
 function showFreeTip(anchor: Element, e: MouseEvent): void {
 	const tip = ensureFreeTip();
-	tip.textContent = freeTooltipText();
+	tip.textContent = t.freeTooltip;
 	tip.classList.add('mcc-show');
 	moveFreeTip(e);
 	void anchor;
@@ -699,7 +685,7 @@ async function buildHistorySummary(): Promise<void> {
 
 	const title = document.createElement('div');
 	title.style.cssText = 'font-size:17px;font-weight:700;color:#eef1f8;letter-spacing:-.02em;margin-bottom:4px;';
-	title.textContent = t('Всего потрачено в Steam', 'Total spent on Steam');
+	title.textContent = t.totalSpent;
 	const accent = document.createElement('div');
 	accent.style.cssText = 'width:64px;height:3px;background:#ff751a;border-radius:2px;margin:0 0 12px 0;';
 
@@ -713,10 +699,7 @@ async function buildHistorySummary(): Promise<void> {
 	if (savedTotal > 0) {
 		const savedLine = document.createElement('div');
 		savedLine.style.cssText = 'font-size:14.5px;font-weight:600;color:#a3d977;margin-bottom:8px;';
-		savedLine.textContent = t(
-			`↓ Сэкономлено на скидках: ${formatConverted(savedTotal, grandCurrency)}${savedConverted}`,
-			`↓ Saved on discounts: ${formatConverted(savedTotal, grandCurrency)}${savedConverted}`,
-		);
+		savedLine.textContent = t.saved(`${formatConverted(savedTotal, grandCurrency)}${savedConverted}`);
 		extraLines.appendChild(savedLine);
 	}
 
@@ -740,7 +723,7 @@ async function buildHistorySummary(): Promise<void> {
 		check.innerHTML =
 			'<svg viewBox="0 0 18 14" width="15" height="12"><path d="M1.5 7.2 C 2.8 7.9, 3.9 9.6, 4.6 11.2 C 5.6 7.9, 8.2 3.1, 11.4 1.6 C 12.6 1.0, 14.1 1.1, 15.6 2.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 		const label = document.createElement('span');
-		label.textContent = t('Кошелёк рассказал всё', 'The wallet told everything');
+		label.textContent = t.historyComplete;
 		loadMoreBtn.appendChild(check);
 		loadMoreBtn.appendChild(label);
 	};
@@ -759,7 +742,7 @@ async function buildHistorySummary(): Promise<void> {
 			dot.className = 'mcc-loading-dot';
 			dots.appendChild(dot);
 		}
-		label.textContent = t('загружаем', 'loading');
+		label.textContent = t.loading;
 		btn.appendChild(label);
 		btn.appendChild(dots);
 	};
@@ -775,7 +758,7 @@ async function buildHistorySummary(): Promise<void> {
 		// fully loaded earlier on this page (loader zone stays in the DOM as a ghost)
 		setButtonDone();
 	} else {
-		loadMoreBtn.textContent = t('↓ Загрузить ещё транзакции', '↓ Load more transactions');
+		loadMoreBtn.textContent = t.loadMore;
 		loadMoreBtn.style.cssText =
 			'margin-top:12px;display:block;margin-left:auto;margin-right:auto;width:fit-content;padding:7px 18px;border-radius:999px;background:rgba(13,19,28,.7);color:#66c0f4;border:1px solid #2a475e;font-family:inherit;font-size:12.5px;font-weight:500;letter-spacing:-.01em;cursor:pointer;transition:background .12s ease,color .12s ease;-webkit-font-smoothing:antialiased;';
 		loadMoreBtn.addEventListener('mouseenter', () => (loadMoreBtn.style.background = '#2a475e'));
@@ -815,7 +798,7 @@ async function buildHistorySummary(): Promise<void> {
 						setButtonDone();
 					} else {
 						stopBtnLoading(loadMoreBtn);
-						loadMoreBtn.textContent = t('↓ Загрузить ещё транзакции', '↓ Load more transactions');
+						loadMoreBtn.textContent = t.loadMore;
 					}
 					return;
 				}
@@ -1027,7 +1010,7 @@ function createFloatingButton(): void {
 	}
 	const fab = document.createElement('div');
 	fab.className = 'mcc-fab';
-	fab.title = 'Steam Currency Converter — Alt+C';
+	fab.title = `${t.pluginName} — Alt+C`;
 	const saved = loadPos('mcc_fab_pos');
 	if (saved) {
 		const pos = clampToViewport(saved.x, saved.y, 42, 42);
@@ -1079,14 +1062,11 @@ function renderQuickHeader(): void {
 	const onBtn = currencyPanel.querySelector('.mcc-btn-enabled');
 	const modeBtn = currencyPanel.querySelector('.mcc-btn-mode');
 	if (onBtn) {
-		onBtn.textContent = cachedSettings.enabled ? t('● Вкл', '● ON') : t('○ Выкл', '○ OFF');
+		onBtn.textContent = cachedSettings.enabled ? t.on : t.off;
 		onBtn.classList.toggle('mcc-off', !cachedSettings.enabled);
 	}
 	if (modeBtn) {
-		modeBtn.textContent =
-			cachedSettings.displayMode === 'replace'
-				? t('Режим: замена', 'Mode: Replace')
-				: t('Режим: рядом', 'Mode: Next');
+		modeBtn.textContent = cachedSettings.displayMode === 'replace' ? t.modeReplace : t.modeNext;
 	}
 }
 
@@ -1102,14 +1082,14 @@ function renderCurrencyList(filter: string): void {
 	const current = cachedSettings.targetCurrency;
 	list.innerHTML = '';
 	for (const c of CURRENCIES) {
-		if (q && !c.code.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q) && !c.nameEn.toLowerCase().includes(q)) {
+		if (q && !matchesCurrency(c.code, q)) {
 			continue;
 		}
 		const li = document.createElement('li');
 		li.textContent = `${c.code} (${c.symbol})`;
 		const name = document.createElement('span');
 		name.style.opacity = '.6';
-		name.textContent = t(c.name, c.nameEn);
+		name.textContent = t.currencyName(c.code);
 		li.appendChild(name);
 		if (c.code === current) {
 			li.classList.add('active');
@@ -1131,7 +1111,7 @@ function versionToNum(v: string): number {
 }
 
 async function checkForUpdate(statusEl: HTMLElement): Promise<void> {
-	statusEl.textContent = t('…проверяем', 'Checking…');
+	statusEl.textContent = t.checking;
 	statusEl.classList.remove('mcc-upd');
 	try {
 		const tag = await checkUpdatesRpc();
@@ -1148,15 +1128,15 @@ async function checkForUpdate(statusEl: HTMLElement): Promise<void> {
 		}
 		const latest = raw.trim().replace(/^"|^v/i, '').replace(/"$/, '');
 		if (latest && versionToNum(latest) > versionToNum(MCC_VERSION)) {
-			statusEl.textContent = t(`v${latest} — установите вручную`, `v${latest} — install manually`);
+			statusEl.textContent = t.updateAvailable(latest);
 			statusEl.classList.add('mcc-upd');
 		} else if (latest) {
-			statusEl.textContent = t('актуальна ✓', 'Up to date ✓');
+			statusEl.textContent = t.upToDate;
 		} else {
-			statusEl.textContent = t('ошибка проверки', 'Check failed');
+			statusEl.textContent = t.checkFailed;
 		}
 	} catch {
-		statusEl.textContent = t('ошибка проверки', 'Check failed');
+		statusEl.textContent = t.checkFailed;
 	}
 }
 
@@ -1170,7 +1150,7 @@ function openCurrencyPanel(): void {
 
 	const title = document.createElement('div');
 	title.className = 'mcc-title';
-	title.textContent = 'Steam Currency Converter';
+	title.textContent = t.pluginName;
 	const underline = document.createElement('div');
 	underline.className = 'mcc-underline';
 
@@ -1187,7 +1167,7 @@ function openCurrencyPanel(): void {
 
 	const input = document.createElement('input');
 	input.type = 'text';
-	input.placeholder = t('Поиск валюты…', 'Search currency…');
+	input.placeholder = t.search;
 	const list = document.createElement('ul');
 
 	const footer = document.createElement('div');
@@ -1197,7 +1177,7 @@ function openCurrencyPanel(): void {
 	ver.textContent = `v${MCC_VERSION}`;
 	const status = document.createElement('span');
 	status.className = 'mcc-ver-status';
-	status.textContent = t('проверить обновление', 'Check for updates');
+	status.textContent = t.checkUpdates;
 	status.addEventListener('click', (e) => {
 		e.stopPropagation();
 		if (e.isTrusted && !status.classList.contains('mcc-upd')) {
@@ -1209,7 +1189,7 @@ function openCurrencyPanel(): void {
 
 	const note = document.createElement('div');
 	note.className = 'mcc-note';
-	note.textContent = t('Alt+C — переключить · Esc — закрыть', 'Alt+C — toggle · Esc — close');
+	note.textContent = t.shortcuts;
 	panel.appendChild(title);
 	panel.appendChild(underline);
 	panel.appendChild(header);
@@ -1281,6 +1261,16 @@ export default async function main(): Promise<void> {
 		return;
 	}
 
+	let language = document.documentElement?.lang || 'en';
+	try {
+		const cookie = document.cookie.match(/(?:^|;\s*)Steam_Language=([^;]+)/)?.[1];
+		if (cookie) {
+			language = decodeURIComponent(cookie);
+		}
+	} catch {
+		// Steam pages can restrict cookie access.
+	}
+	t = translations(language);
 	await loadSettings();
 
 	// poll settings periodically; compare signature captured BEFORE the load,

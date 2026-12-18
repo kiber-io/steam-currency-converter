@@ -1,0 +1,41 @@
+import type { en } from './en';
+
+export const ru: typeof en = {
+	title: 'Конвертер валют',
+	pluginName: 'Конвертер валют Steam',
+	convertPrices: 'Конвертировать цены',
+	convertDescription: 'Показывать цены Steam в выбранной валюте',
+	targetCurrency: 'Целевая валюта',
+	displayMode: 'Режим отображения',
+	next: 'Рядом с ценой',
+	replace: 'Вместо цены',
+	on: '● Вкл',
+	off: '○ Выкл',
+	modeReplace: 'Режим: замена',
+	modeNext: 'Режим: рядом',
+	search: 'Поиск валюты…',
+	shortcuts: 'Alt+C — переключить · Esc — закрыть',
+	checkUpdates: 'Проверить обновления',
+	checking: 'Проверяем…',
+	updateAvailable: (version) => `v${version} — установите вручную`,
+	upToDate: 'Актуальная версия ✓',
+	checkFailed: 'Ошибка проверки',
+	freeTooltip: 'Бесплатно — это платно, но со скидкой 100%',
+	totalSpent: 'Всего потрачено в Steam',
+	saved: (amount) => `↓ Сэкономлено на скидках: ${amount}`,
+	historyComplete: 'Кошелёк рассказал всё',
+	loading: 'загружаем',
+	loadMore: '↓ Загрузить ещё транзакции',
+};
+
+export const currencyNames: Record<string, string> = {
+	KZT: 'Казахстанский тенге',
+	GBP: 'Фунт стерлингов',
+	MXN: 'Мексиканское песо',
+	ARS: 'Аргентинское песо',
+	CLP: 'Чилийское песо',
+	COP: 'Колумбийское песо',
+	ILS: 'Израильский шекель',
+	THB: 'Тайский бат',
+	PHP: 'Филиппинское песо',
+};
