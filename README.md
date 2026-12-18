@@ -29,7 +29,7 @@ Steam shows every price in your account's currency, and only in it. If you think
 
 | Version | What it is | Link |
 |:---:|:---|:---:|
-| ✅ **Stable** | For everyone. Updates itself | **[Download v1.3.1](https://github.com/ILASKERI/steam-currency-converter/releases/latest)** |
+| ✅ **Stable** | For everyone. Manual updates | **[Download v1.3.1](https://github.com/ILASKERI/steam-currency-converter/releases/latest)** |
 | 🧪 **Beta** | The new spending summary. Manual install | **[v1.3.2-beta.1](https://github.com/ILASKERI/steam-currency-converter/releases/tag/v1.3.2-beta.1)** |
 
 [Every version and what changed →](https://ilaskeri.github.io/steam-currency-converter/whats-new.html)
@@ -61,7 +61,7 @@ Steam shows every price in your account's currency, and only in it. If you think
 - **Rate under the pointer** — hover a converted price to see the rate it was converted at
 - **49 currencies** — US dollars, euros, yen, won, and 45 more
 - **English and Russian** — the plugin follows the language of your Steam client
-- **Self-update** — a new version installs with one click right in the panel
+- **Check for updates** in the panel. Install a verified release manually using the instructions below.
 
 Rates come from [open.er-api.com](https://www.exchangerate-api.com/) and are cached for 24 hours.
 
@@ -134,7 +134,7 @@ Plugin logs:
 The beta brings a new spending summary to the purchase history page: a ring with the total, a year picker, and a single button that loads your entire history.
 
 > [!WARNING]
-> The beta is a pre-release. The updater doesn't offer it and doesn't install it. Your plugin settings are kept; to go back to the stable version, install [the latest release](https://github.com/ILASKERI/steam-currency-converter/releases/latest) the same way as above.
+> The beta is a pre-release. Your plugin settings are kept; to go back to the stable version, install [the latest release](https://github.com/ILASKERI/steam-currency-converter/releases/latest) the same way as above.
 
 [What's new in the beta and how to install it →](https://ilaskeri.github.io/steam-currency-converter/whats-new/v1.3.2-beta.1.html)
 

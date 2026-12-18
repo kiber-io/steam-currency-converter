@@ -5,7 +5,6 @@ const getRateRpc = callable<[{ from_currency: string; to_currency: string }], nu
 const getSettingsRpc = callable<[], string>('get_settings');
 const setSettingRpc = callable<[{ key: string; value: unknown }], boolean>('set_setting');
 const checkUpdatesRpc = callable<[], string>('check_updates');
-const selfUpdateRpc = callable<[], string>('self_update');
 
 interface Settings {
 	enabled: boolean;
@@ -927,8 +926,7 @@ function injectStyle(): void {
 .mcc-cursel .mcc-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:#67c1f5;}
 .mcc-cursel .mcc-ver{opacity:.9;}
 .mcc-cursel .mcc-ver-status{cursor:pointer;text-decoration:underline dotted;}
-.mcc-cursel .mcc-ver-status.mcc-upd{color:#ff751a;font-weight:700;text-decoration:none;}
-.mcc-cursel .mcc-ver-status.mcc-done{color:#a3d977;font-weight:700;text-decoration:none;}
+.mcc-cursel .mcc-ver-status.mcc-upd{cursor:default;color:#ff751a;font-weight:700;text-decoration:none;}
 .mcc-cursel .mcc-note{font-size:11px;color:#67c1f5;margin-top:6px;text-align:center;opacity:.8;}
 .mcc-cursel .mcc-title{cursor:grab;user-select:none;touch-action:none;-webkit-user-drag:none;}
 .mcc-cursel .mcc-title:active{cursor:grabbing;}
@@ -1172,44 +1170,15 @@ async function checkForUpdate(statusEl: HTMLElement): Promise<void> {
 		}
 		const latest = raw.trim().replace(/^"|^v/i, '').replace(/"$/, '');
 		if (latest && versionToNum(latest) > versionToNum(MCC_VERSION)) {
-			statusEl.textContent = t(`доступна v${latest} — обновить →`, `v${latest} available — Update →`);
+			statusEl.textContent = t(`v${latest} — установите вручную`, `v${latest} — install manually`);
 			statusEl.classList.add('mcc-upd');
-			statusEl.onclick = () => void runSelfUpdate(statusEl, latest);
 		} else if (latest) {
 			statusEl.textContent = t('актуальна ✓', 'Up to date ✓');
-			statusEl.onclick = null;
 		} else {
 			statusEl.textContent = t('ошибка проверки', 'Check failed');
 		}
 	} catch {
 		statusEl.textContent = t('ошибка проверки', 'Check failed');
-	}
-}
-
-async function runSelfUpdate(statusEl: HTMLElement, latest: string): Promise<void> {
-	statusEl.textContent = t('…скачиваем обновление', '…downloading update');
-	try {
-		const result = await selfUpdateRpc();
-		// unwrap possible JSON-encoded literal, same as checkForUpdate
-		let res = typeof result === 'string' ? result : '';
-		try {
-			const parsed = JSON.parse(res);
-			if (typeof parsed === 'string') {
-				res = parsed;
-			}
-		} catch {
-			/* not a JSON literal — use as is */
-		}
-		if (res.startsWith('ok')) {
-			statusEl.textContent = t('✓ обновлено! перезапусти Steam', '✓ updated! restart Steam');
-			statusEl.classList.remove('mcc-upd');
-			statusEl.classList.add('mcc-done');
-		} else {
-			statusEl.textContent = t('ошибка: ' + String(res), 'error: ' + String(res));
-		}
-	} catch (e) {
-		statusEl.textContent = t('ошибка обновления', 'Update failed');
-		void latest;
 	}
 }
 
@@ -1253,7 +1222,7 @@ function openCurrencyPanel(): void {
 	status.textContent = t('проверить обновление', 'Check for updates');
 	status.addEventListener('click', (e) => {
 		e.stopPropagation();
-		if (!status.classList.contains('mcc-upd')) {
+		if (e.isTrusted && !status.classList.contains('mcc-upd')) {
 			void checkForUpdate(status);
 		}
 	});

@@ -2,8 +2,6 @@ local logger     = require("logger")
 local millennium = require("millennium")
 local http       = require("http")
 local json       = require("json")
-local fs         = require("fs")
-local utils      = require("utils")
 
 -- Sources of rates, in the order they are tried. All of them are per 1 USD, so the figures
 -- of one answer are never mixed with the figures of another. The primary one was once down
@@ -203,13 +201,13 @@ function check_updates()
 		return ""
 	end
 	if res.status ~= 200 then
-		logger:error("check_updates: status " .. tostring(res.status) .. " body: " .. tostring(res.body):sub(1, 200))
+		logger:error("check_updates: status " .. tostring(res.status))
 		return ""
 	end
 	local body = type(res.body) == "string" and res.body or ""
 	-- the page title is "<tag> · <repo>"; also /releases/tag/<tag> links appear in markup
 	local tag = body:match("<title>([%w%.%-]+)%s+·") or body:match("/releases/tag/(v[%w%.%-]+)")
-	if not tag then
+	if not tag or not tag:match("^v?%d+%.%d+%.%d+$") then
 		logger:error("check_updates: could not parse tag from page (" .. #body .. " bytes)")
 		return ""
 	end
@@ -218,96 +216,4 @@ function check_updates()
 	return tag
 end
 
-local UPDATE_FILES = {
-	"plugin.json",
-	"backend/main.lua",
-	"backend/rpc_functions.lua",
-	".millennium/Dist/index.js",
-	".millennium/Dist/webkit.js",
-}
-
-local function find_plugin_base()
-	-- Millennium 3.7.0+: the backend CWD no longer points at the plugin dir,
-	-- use the backend's own file path instead (utils.get_backend_path is the API extendium uses)
-	local candidates = {}
-	local ok_backend, backend_path = pcall(function()
-		return utils.get_backend_path()
-	end)
-	if ok_backend and backend_path then
-		candidates[#candidates + 1] = fs.parent_path(fs.parent_path(tostring(backend_path)))
-		candidates[#candidates + 1] = fs.parent_path(tostring(backend_path))
-	end
-	candidates[#candidates + 1] = "."
-	candidates[#candidates + 1] = fs.current_path()
-	for _, cand in ipairs(candidates) do
-		if cand and fs.exists(fs.join(cand, "plugin.json")) then
-			return fs.absolute(cand)
-		
-		end
-	end
-	return nil
-end
-
----@ffi
---- One-click self-update: download release files from GitHub and swap them in.
----@return string "ok <tag>" on success, "err <reason>" on failure
-function self_update()
-	local tag = check_updates()
-	if not tag or tag == "" then
-		return "err: could not fetch latest release"
-	end
-	tag = tag:gsub("^v", "")
-
-	local base = find_plugin_base()
-	if not base then
-		return "err: plugin directory not found"
-	end
-	logger:info("self_update: base=" .. tostring(base) .. " tag=" .. tag)
-
-	local list = table.concat(
-		(function()
-			local t = {}
-			for _, f in ipairs(UPDATE_FILES) do
-				t[#t + 1] = "'" .. f .. "'"
-			end
-			return t
-		end)(),
-		","
-	)
-
-	local ps = [[powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $files=@(]]
-		.. list
-		.. [[); foreach($x in $files){ $u='https://raw.githubusercontent.com/ILASKERI/steam-currency-converter/v]]
-		.. tag
-		.. [[' + '/' + $x; $o=Join-Path ']]
-		.. base
-		.. [[' ($x + '.mccnew'); New-Item -ItemType Directory -Force -Path (Split-Path $o) | Out-Null; Invoke-WebRequest -Uri $u -OutFile $o -UseBasicParsing; if((Get-Item $o).Length -eq 0){ throw ('empty download: ' + $x) } }"]]
-
-	local output, status = utils.exec(ps)
-	logger:info("self_update: download status=" .. tostring(status) .. " out=" .. tostring(output):sub(1, 200))
-	if status ~= 0 then
-		return "err: download failed (" .. tostring(status) .. ")"
-	end
-
-	-- verify all staged files exist, then swap atomically
-	for _, f in ipairs(UPDATE_FILES) do
-		local staged = fs.join(base, f .. ".mccnew")
-		if not fs.exists(staged) then
-			return "err: staged file missing " .. f
-		end
-	end
-	for _, f in ipairs(UPDATE_FILES) do
-		local staged = fs.join(base, f .. ".mccnew")
-		local target = fs.join(base, f)
-		fs.remove(target)
-		local ok, err = fs.rename(staged, target)
-		if not ok then
-			logger:error("self_update: rename failed for " .. f .. ": " .. tostring(err))
-			return "err: swap failed " .. f
-		end
-	end
-
-	logger:info("self_update: updated to v" .. tag)
-	return "ok v" .. tag
-end
 logger:info("RPC functions registered")
