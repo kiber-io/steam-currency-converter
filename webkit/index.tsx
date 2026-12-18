@@ -724,17 +724,8 @@ async function buildHistorySummary(): Promise<void> {
 	loadMoreBtn.type = 'button';
 
 	// Steam's own lazy-loader zone disappears once the full history is served
-	const hasSteamLoadMore = (): boolean =>
-		Array.from(document.querySelectorAll('a, button, div')).some((el) => {
-			const text = (el.textContent ?? '').trim();
-			return (
-				text.length < 60 &&
-				(/^загруз/i.test(text) || /^(load|show) more/i.test(text)) &&
-				el !== loadMoreBtn &&
-				!loadMoreBtn.contains(el) &&
-				(el as HTMLElement).offsetParent !== null
-			);
-		});
+	const findSteamLoadMore = () =>
+		document.querySelector<HTMLElement>('.load_more_history_area :is(a, button, [role="button"], div[onclick])');
 
 	const setButtonDone = (animate = true): void => {
 		historyFullyLoaded = true;
@@ -780,7 +771,7 @@ async function buildHistorySummary(): Promise<void> {
 		btn.disabled = false;
 	};
 
-	if (historyFullyLoaded || !hasSteamLoadMore()) {
+	if (historyFullyLoaded || !findSteamLoadMore()) {
 		// fully loaded earlier on this page (loader zone stays in the DOM as a ghost)
 		setButtonDone();
 	} else {
@@ -789,24 +780,12 @@ async function buildHistorySummary(): Promise<void> {
 			'margin-top:12px;display:block;margin-left:auto;margin-right:auto;width:fit-content;padding:7px 18px;border-radius:999px;background:rgba(13,19,28,.7);color:#66c0f4;border:1px solid #2a475e;font-family:inherit;font-size:12.5px;font-weight:500;letter-spacing:-.01em;cursor:pointer;transition:background .12s ease,color .12s ease;-webkit-font-smoothing:antialiased;';
 		loadMoreBtn.addEventListener('mouseenter', () => (loadMoreBtn.style.background = '#2a475e'));
 		loadMoreBtn.addEventListener('mouseleave', () => (loadMoreBtn.style.background = 'rgba(13,19,28,.7)'));
-		loadMoreBtn.addEventListener('click', () => {
-			const candidates = Array.from(document.querySelectorAll('a, button, div')).filter((el) => {
-				const text = (el.textContent ?? '').trim();
-				return (
-					text.length < 60 &&
-					(/^загруз/i.test(text) || /^(load|show) more/i.test(text)) &&
-					el !== loadMoreBtn &&
-					!loadMoreBtn.contains(el) &&
-					(el as HTMLElement).offsetParent !== null
-				);
-			});
-			console.log(
-				'[mcc] load-more clicking:',
-				JSON.stringify(candidates.map((el) => `${el.tagName}.${(el.className || '').toString().slice(0, 30)}`)),
-			);
-			for (const el of candidates) {
-				(el as HTMLElement).click();
+		loadMoreBtn.addEventListener('click', (event) => {
+			const loader = findSteamLoadMore();
+			if (!event.isTrusted || !loader || loader.offsetParent === null) {
+				return;
 			}
+			loader.click();
 			// Poll until Steam's loader settles. The loader zone (DIV.load_more_history_area)
 			// can STAY in the DOM after the last batch — so "loader alive" alone is not
 			// a reliable end signal. The real end: rows stopped growing while the loader
@@ -820,7 +799,7 @@ async function buildHistorySummary(): Promise<void> {
 					return; // summary got rebuilt, a fresh button took over
 				}
 				const rowCount = document.querySelectorAll('table.wallet_history_table tbody tr').length;
-				const loaderAlive = hasSteamLoadMore();
+				const loaderAlive = !!findSteamLoadMore();
 				if (rowCount === lastRowCount) {
 					stableCount++;
 				} else {
